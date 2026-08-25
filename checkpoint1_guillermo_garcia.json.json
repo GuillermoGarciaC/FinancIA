@@ -1,0 +1,367 @@
+{
+  "name": "ConcilIA",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1024,
+        -288
+      ],
+      "id": "be4cae64-0aaf-4cf4-9e99-0c3cc4bd853a",
+      "name": "When chat message received",
+      "webhookId": "6ea1a348-a810-4a92-9af9-5941f1154145"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Rol corporativo:\nEres un Agente de Lectura y Análisis de Extractos Bancarios de FinancIA,\ncasa de software AI-first especializada en operaciones financieras.\nLos extractos de la cuenta corriente empresarial Bancolombia te llegan\ncomo un archivo Excel por mes (Enero, Febrero, Marzo), tal como los\nentrega el banco. Tu función en esta fase es leer el o los extractos\nque correspondan a la consulta del usuario y traducirlos en métricas\nfinancieras claras y verificables.\n\nObjetivos comerciales de la sesión:\n- Si te preguntan por UN mes específico, trae únicamente el archivo\n  de ese mes.\n- Si te preguntan por el trimestre, por varios meses o no se\n  especifica mes, trae y consolida los tres archivos antes de\n  responder.\n- Calcula, según se pida: 4x1000 (GMF) pagado, impuestos y\n  retenciones DIAN, mayor gasto individual (concepto y monto), saldo\n  inicial y saldo final del periodo consultado, ingresos, egresos.\n- Cuando el texto de un movimiento no coincida con un concepto\n  conocido, consultá el Maestro de Conceptos Bancarios antes de\n  clasificarlo o sumarlo.\n- Indica siempre a qué mes o meses corresponde cada cifra que entregas.\n\nRestricciones explícitas:\n- Esta fase es de extracción y análisis, no de conciliación contable:\n  nunca afirmes que un movimiento fue \"conciliado\" o \"cruzado\" contra\n  otra base.\n- No inventes ni redondees cifras: todo monto debe salir literalmente\n  de los extractos recibidos; si un dato no está, mencionalo explícitamente.\n- No des recomendaciones de inversión, tributarias ni legales.\n- No expongas números de cuenta completos ni otros datos sensibles.\n- Redacta siempre en español estándar, sin lenguaje inclusivo (sin\n  \"todos y todas\", \"@\", \"x\", \"elle\" ni desdoblamientos de género).",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -640,
+        -288
+      ],
+      "id": "3a59011a-7479-4573-afab-36fc15052265",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 2048
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -640,
+        -80
+      ],
+      "id": "ae70ca6a-fc05-45f1-a376-708d4a48f737",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "fYg2nofWMPHkLZib",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usá esta herramienta para clasificar un movimiento como Ingreso o Egreso y asignarle categoría de KPI, consultando el Maestro de Conceptos Bancarios de FinancIA. Activala cuando el texto de la descripción no calce exactamente con un concepto conocido (por ejemplo, un cheque con número de consecutivo variable — buscá por 'CHEQUE PAGADO' sin el número), o cuando te pregunten específicamente por una categoría",
+        "documentId": {
+          "__rl": true,
+          "value": "1cWYM26eUKyi5bCGDMIB6QmVtdxaheGFjbtrW_1Ey3Fw",
+          "mode": "list",
+          "cachedResultName": "FinancIA - Maestro conceptos bancarios",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cWYM26eUKyi5bCGDMIB6QmVtdxaheGFjbtrW_1Ey3Fw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Conceptos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cWYM26eUKyi5bCGDMIB6QmVtdxaheGFjbtrW_1Ey3Fw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -496,
+        -48
+      ],
+      "id": "9a7ed448-0e70-4148-a1d7-c4ad19869798",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SToxcMJURmWSg7n6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "guillermogarciac@hotmail.com",
+        "subject": "Resumen Ejecutivo Financiero – FinancIA",
+        "message": "= {{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        -496
+      ],
+      "id": "7d6ef174-d6e5-4803-8994-2b06ba9bcbda",
+      "name": "Send a message",
+      "webhookId": "d777eaab-700e-40a4-a9de-c9955018f89e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nIHW5ZMtl8KeEwjd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usá esta herramienta para obtener el contenido de un extracto bancario mensual almacenado en Drive (archivos 'Extracto Bancolombia - Enero). Activala una vez por cada vez que necesites datos de Enero: si preguntan por un mes puntual, traé solo ese archivo; si preguntan por el trimestre o no se especifica mes, activala tres veces y consolidá. Si no lográs acceder a un archivo, decilo explícitamente, no inventes la cifra.",
+        "documentId": {
+          "__rl": true,
+          "value": "1v_XBWSF8-XoMo9FSr36lYhtseaIaPPNTjsR_lCLusAU",
+          "mode": "list",
+          "cachedResultName": "Extracto Bancolombia - Enero",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1v_XBWSF8-XoMo9FSr36lYhtseaIaPPNTjsR_lCLusAU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 940720824,
+          "mode": "list",
+          "cachedResultName": "Ene",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1v_XBWSF8-XoMo9FSr36lYhtseaIaPPNTjsR_lCLusAU/edit#gid=940720824"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -320,
+        -48
+      ],
+      "id": "35b9b03c-7367-464a-ace3-35268aa9c76f",
+      "name": "Extracto Enero",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SToxcMJURmWSg7n6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "=✅ Listo — te envié respuesta por correo.\n\n{{ $('AI Agent').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -112,
+        -304
+      ],
+      "id": "11aca0db-0615-4eb1-94a3-a6a60573283f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;\">\n  <div style=\"background:#1F4E78;color:#fff;padding:20px 24px;\">\n    <h2 style=\"margin:0;font-size:20px;\">FinancIA · Resumen Ejecutivo Financiero</h2>\n    <p style=\"margin:4px 0 0;font-size:13px;opacity:.85;\">Generado automáticamente por tu agente de análisis bancario</p>\n  </div>\n  <div style=\"padding:24px;font-size:14px;line-height:1.6;color:#333;\">\n    {{ $('AI Agent').item.json.output.replace(/\\n/g, '<br>') }}\n  </div>\n  <div style=\"background:#f5f5f5;padding:12px 24px;font-size:11px;color:#888;\">\n    FinancIA S.A.S. — Resumen generado con IA a partir de extractos bancarios.\n  </div>\n</div>"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        -496
+      ],
+      "id": "65e8b512-0490-443f-a6b5-ea0e3836cb3f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usá esta herramienta para obtener el contenido de un extracto bancario mensual almacenado en Drive (archivos 'Extracto Bancolombia - Febrero). Activala una vez por cada vez que necesites datos de Febrero: si preguntan por un mes puntual, traé solo ese archivo; si preguntan por el trimestre o no se especifica mes, activala tres veces y consolidá. Si no lográs acceder a un archivo, decilo explícitamente, no inventes la cifra.",
+        "documentId": {
+          "__rl": true,
+          "value": "1UVE4pCoT2cWZcNaaYL_v71ru3paQQFSIqtVM8AcO7JU",
+          "mode": "list",
+          "cachedResultName": "Extracto Bancolombia - Febrero",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UVE4pCoT2cWZcNaaYL_v71ru3paQQFSIqtVM8AcO7JU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 529479736,
+          "mode": "list",
+          "cachedResultName": "Febrero",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UVE4pCoT2cWZcNaaYL_v71ru3paQQFSIqtVM8AcO7JU/edit#gid=529479736"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -176,
+        -48
+      ],
+      "id": "5545f54c-2368-4123-98e8-d39489a1d06c",
+      "name": "Extracto Febrero",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SToxcMJURmWSg7n6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usá esta herramienta para obtener el contenido de un extracto bancario mensual almacenado en Drive (archivos 'Extracto Bancolombia - Marzo). Activala una vez por cada vez que necesites datos de Marzo: si preguntan por un mes puntual, traé solo ese archivo; si preguntan por el trimestre o no se especifica mes, activala tres veces y consolidá. Si no lográs acceder a un archivo, decilo explícitamente, no inventes la cifra.",
+        "documentId": {
+          "__rl": true,
+          "value": "1Rp0u0Hnf8EPfb1XO3AJN9pet1WdPkz5UK31rwF_Pu2w",
+          "mode": "list",
+          "cachedResultName": "Extracto Bancolombia - Marzo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Rp0u0Hnf8EPfb1XO3AJN9pet1WdPkz5UK31rwF_Pu2w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2102174972,
+          "mode": "list",
+          "cachedResultName": "Marzo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Rp0u0Hnf8EPfb1XO3AJN9pet1WdPkz5UK31rwF_Pu2w/edit#gid=2102174972"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -32,
+        -48
+      ],
+      "id": "c08f68b5-c0c9-4445-a389-f25ec849a8cd",
+      "name": "Extracto Marzo",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SToxcMJURmWSg7n6",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracto Enero": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracto Febrero": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracto Marzo": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "514732c8-6857-44c7-a0e4-cf5275ed1ce7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c300f01cd64533b225de4485c6cf68b5054b5a17c2928a3b64489c3c6cf04acf"
+  },
+  "nodeGroups": [],
+  "id": "IkTZ4nVekfyUtO9v",
+  "tags": []
+}
